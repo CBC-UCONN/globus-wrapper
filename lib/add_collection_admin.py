@@ -1,3 +1,4 @@
+import os
 import re
 import sys
 import uuid
@@ -52,10 +53,11 @@ def main():
         except MissingLoginError as error:
             if AuthScopes.resource_server not in error.missing_servers:
                 raise
+            globus = os.environ.get("GLOBUS", "globus")
             raise SystemExit(
                 "Globus Auth login or identity-lookup consent is missing. "
-                "Run '.venv/bin/globus login' if needed, then run:\n\n"
-                "  .venv/bin/globus session update --scope "
+                f"Run '{globus} login' if needed, then run:\n\n"
+                f"  {globus} session update --scope "
                 f"{AuthScopes.view_identities} YOUR_GLOBUS_USERNAME\n\n"
                 "Replace YOUR_GLOBUS_USERNAME with your own Globus username."
             ) from error

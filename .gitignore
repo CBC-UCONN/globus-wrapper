@@ -3,3 +3,4 @@
 !*.env.example
 globus_secret
 __pycache__/
+globus-wrapper/

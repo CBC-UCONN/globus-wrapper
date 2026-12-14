@@ -29,8 +29,9 @@ fi
 
 GLOBUS="${GLOBUS_BIN:-$REPO_DIR/.venv/bin/globus}"
 PYTHON="${GLOBUS_PYTHON:-$REPO_DIR/.venv/bin/python}"
-[[ -x "$GLOBUS" ]] || { echo "Run 'make install' first (no $GLOBUS)" >&2; exit 1; }
-[[ -x "$PYTHON" ]] || { echo "Run 'make install' first (no $PYTHON)" >&2; exit 1; }
+export GLOBUS PYTHON
+[[ -x "$GLOBUS" ]] || { echo "Run 'make setup' in a checkout or 'make install' for an installation (no $GLOBUS)" >&2; exit 1; }
+[[ -x "$PYTHON" ]] || { echo "Run 'make setup' in a checkout or 'make install' for an installation (no $PYTHON)" >&2; exit 1; }
 
 : "${GLOBUS_ENDPOINT_ID:?missing in $CONFIG_FILE}"
 : "${GLOBUS_MAPPED_COLLECTION_ID:?missing in $CONFIG_FILE}"

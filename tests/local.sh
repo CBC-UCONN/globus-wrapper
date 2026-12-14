@@ -86,7 +86,7 @@ if MOCK_MISSING_AUTH=1 "$REPO_DIR/bin/add-collection-role.sh" 00000000-0000-0000
   echo 'FAIL: missing Auth login was accepted' >&2
   exit 1
 fi
-grep -q 'globus session update --scope urn:globus:auth:scope:auth.globus.org:view_identities' "$TEMP_DIR/auth-error"
+grep -q 'session update --scope urn:globus:auth:scope:auth.globus.org:view_identities' "$TEMP_DIR/auth-error"
 if grep -q 'Traceback' "$TEMP_DIR/auth-error"; then
   echo 'FAIL: missing Auth login produced a traceback' >&2
   exit 1
