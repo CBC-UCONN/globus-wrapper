@@ -54,23 +54,19 @@ if [[ "$PREFIX" == "$SOURCE_DIR" ]]; then
 fi
 
 rm -rf -- "$PREFIX"
-mkdir -p "$PREFIX" "$BIN_DIR"
+mkdir -p "$PREFIX/bin" "$PREFIX/lib" "$BIN_DIR"
 
-PREFIX_REL=""
-case "$PREFIX" in
-  "$SOURCE_DIR"/*) PREFIX_REL="${PREFIX#"$SOURCE_DIR"/}" ;;
-esac
-
-TAR_EXCLUDES=(--exclude=.git --exclude=.venv --exclude='*.env' --exclude='*__pycache__*')
-[[ -n "$PREFIX_REL" ]] && TAR_EXCLUDES+=(--exclude="$PREFIX_REL" --exclude="${PREFIX_REL}/*")
-
-tar -C "$SOURCE_DIR" "${TAR_EXCLUDES[@]}" -cf - . | tar -C "$PREFIX" -xf -
+for script in "$SOURCE_DIR"/bin/*.sh; do
+  name="$(basename "$script" .sh)"
+  cp -- "$script" "$PREFIX/bin/$name"
+done
+cp -- "$SOURCE_DIR"/lib/*.sh "$SOURCE_DIR"/lib/*.py "$PREFIX/lib/"
 
 "$PYTHON" -m venv "$PREFIX/.venv"
 "$PREFIX/.venv/bin/python" -m pip install --upgrade pip
-"$PREFIX/.venv/bin/python" -m pip install -r "$PREFIX/requirements.txt"
+"$PREFIX/.venv/bin/python" -m pip install -r "$SOURCE_DIR/requirements.txt"
 
-for script in "$PREFIX/bin"/*.sh; do
+for script in "$SOURCE_DIR"/bin/*.sh; do
   [[ -e "$script" ]] || continue
   name="$(basename "$script" .sh)"
   rm -f -- "$BIN_DIR/globus-tools-$name" "$BIN_DIR/globus-wrapper-$name"
@@ -78,19 +74,21 @@ done
 
 quote_word() { printf '%q' "$1"; }
 
-for script in "$PREFIX/bin"/*.sh; do
-  [[ -e "$script" ]] || continue
-  name="$(basename "$script" .sh)"
-  [[ "$name" == yaml-value ]] && continue
-  wrapper="$BIN_DIR/$name"
-  {
-    printf '#!/usr/bin/env bash\nset -euo pipefail\n'
-    printf 'exec '
-    quote_word "$PREFIX/bin/$name.sh"
-    printf ' "$@"\n'
-  } > "$wrapper"
-  chmod 755 "$wrapper"
-done
+if [[ ! "$BIN_DIR" -ef "$PREFIX/bin" ]]; then
+  for script in "$SOURCE_DIR"/bin/*.sh; do
+    [[ -e "$script" ]] || continue
+    name="$(basename "$script" .sh)"
+    [[ "$name" == yaml-value ]] && continue
+    wrapper="$BIN_DIR/$name"
+    {
+      printf '#!/usr/bin/env bash\nset -euo pipefail\n'
+      printf 'exec '
+      quote_word "$PREFIX/bin/$name"
+      printf ' "$@"\n'
+    } > "$wrapper"
+    chmod 755 "$wrapper"
+  done
+fi
 
 cat >&2 <<EOF
 Installed Globus Tools

@@ -16,6 +16,35 @@ export MOCK_AUTH_MODE=interactive
 export GLOBUS_CLI_CLIENT_ID=inherited GLOBUS_CLI_CLIENT_SECRET=inherited
 export GLOBUS_CLIENT_ID=inherited GLOBUS_CLIENT_SECRET=inherited
 export GLOBUS_DATA_ROOT=/inherited
+cat > "$TEMP_DIR/mock-python" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$1" == -m && "$2" == venv ]]; then
+  mkdir -p "$3/bin"
+  cp -- "$0" "$3/bin/python"
+else
+  [[ "$1" == -m && "$2" == pip && "$3" == install ]]
+fi
+EOF
+chmod +x "$TEMP_DIR/mock-python"
+"$REPO_DIR/install.sh" --prefix "$TEMP_DIR/install" --python "$TEMP_DIR/mock-python"
+for script in "$REPO_DIR"/bin/*.sh; do
+  cmp "$script" "$TEMP_DIR/install/bin/$(basename "$script" .sh)"
+  test ! -e "$TEMP_DIR/install/bin/$(basename "$script")"
+done
+for helper in "$REPO_DIR"/lib/*.sh "$REPO_DIR"/lib/*.py; do
+  cmp "$helper" "$TEMP_DIR/install/lib/$(basename "$helper")"
+done
+test ! -e "$TEMP_DIR/install/tests"
+test ! -e "$TEMP_DIR/install/Makefile"
+test ! -e "$TEMP_DIR/install/requirements.txt"
+[[ "$("$TEMP_DIR/install/bin/list-groups")" == 'Research Project Collaborators' ]]
+"$REPO_DIR/install.sh" --prefix "$TEMP_DIR/custom-install" --bin-dir "$TEMP_DIR/custom-bin" --python "$TEMP_DIR/mock-python"
+cmp "$REPO_DIR/bin/list-groups.sh" "$TEMP_DIR/custom-install/bin/list-groups"
+[[ "$("$TEMP_DIR/custom-bin/list-groups")" == 'Research Project Collaborators' ]]
+"$REPO_DIR/install.sh" --uninstall --prefix "$TEMP_DIR/custom-install" --bin-dir "$TEMP_DIR/custom-bin"
+test ! -e "$TEMP_DIR/custom-install"
+test ! -e "$TEMP_DIR/custom-bin/list-groups"
 bash -c 'source "$1/lib/common.sh"; [[ "$GLOBUS_DATA_ROOT" == / ]]' _ "$REPO_DIR"
 MOCK_EXPECT_MAPPED=1 bash "$REPO_DIR/bin/list-collections.sh" > "$TEMP_DIR/list-output"
 printf 'GLOBUS_DATA_ROOT=\n' >> "$TEMP_DIR/config/config.env"
